@@ -5,6 +5,12 @@
 # See: https://nikitabobko.github.io/AeroSpace/guide#config-version
 config-version = 2
 
+start-at-login = true
+
+# Opens the expected apps and puts windows/workspaces where .aerospace-layout.json says.
+# Rerun any time with alt-shift-cmd-r. Log: ~/Library/Logs/aerospace-reset.log
+after-startup-command = ['exec-and-forget ~/dotfiles2/.aerospace-reset.sh --startup']
+
 # config-version 2 no longer infers persistent workspaces from the bindings below,
 # so list them explicitly to keep the previous behavior.
 persistent-workspaces = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10",
@@ -147,6 +153,7 @@ alt-n = 'exec-and-forget aerospace list-workspaces --all | choose -m | xargs aer
 alt-shift-n = 'exec-and-forget aerospace list-workspaces --all | choose -m | xargs aerospace move-node-to-workspace'
 
 alt-shift-c = 'reload-config'
+alt-shift-cmd-r = 'exec-and-forget ~/dotfiles2/.aerospace-reset.sh'
 
 [mode.service.binding]
 esc = ['reload-config', 'mode main']
@@ -169,8 +176,6 @@ run = [
   'workspace-back-and-forth',
 ]
 
-[workspace-to-monitor-force-assignment]
-# Monitors: DELL U2725QE, Studio Display (1), Studio Display (2)
-1 = 'Studio Display (2)'
-9 = 'Studio Display (2)'
-10 = 'Studio Display (1)'
+# Workspace-to-monitor placement lives in .aerospace-layout.json (per monitor setup) and is applied
+# by .aerospace-reset.sh. Static [workspace-to-monitor-force-assignment] can't vary by setup, and its
+# values are regexes, so names like 'Studio Display (2)' never matched.
