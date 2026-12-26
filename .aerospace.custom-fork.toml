@@ -8,7 +8,6 @@ accordion-padding = 0
 
 [mode.main.binding]
 alt-shift-enter = 'exec-and-forget open -n /Applications/iTerm.app'
-alt-shift-g = 'exec-and-forget ~/scripts/remove-ghost-windows.sh'
 
 alt-j = 'focus left'
 alt-k = 'focus down'
