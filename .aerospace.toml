@@ -10,6 +10,9 @@ config-version = 2
 persistent-workspaces = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10",
                          "T", "U", "I", "O", "P"]
 
+# Start AeroSpace at login
+start-at-login = true
+
 enable-normalization-flatten-containers = false
 enable-normalization-opposite-orientation-for-nested-containers = false
 
@@ -66,15 +69,13 @@ alt-shift-z = 'close-all-windows-but-current'
 
 # workspace_name_0 = 'coding'
 
-# Cycle through the non-empty workspaces on the focused monitor (replaces the fork's `workspace-cycle-recent`).
-# WorkspaceSwitcher (~/beast/workspace-switcher) shows an alt-tab style overlay of workspace thumbnails:
-# hold alt, press tab to move the selection, release alt to switch. With its agent not running it does the
-# plain cycle below, so these bindings never go dead.
-alt-tab = 'exec-and-forget ~/Applications/WorkspaceSwitcher.app/Contents/MacOS/WorkspaceSwitcher next'
-alt-shift-tab = 'exec-and-forget ~/Applications/WorkspaceSwitcher.app/Contents/MacOS/WorkspaceSwitcher prev'
-# Plain cycle without the overlay:
-# alt-tab = 'list-workspaces --monitor focused --empty no | workspace --wrap-around --stdin next'
-# alt-shift-tab = 'list-workspaces --monitor focused --empty no | workspace --wrap-around --stdin prev'
+# Alt-tab style workspace cycling (replaces the fork's `workspace-cycle-recent`).
+# The wrapper runs WorkspaceSwitcher.app (~/beast/workspace-switcher) where it is
+# installed: hold alt, press tab to move the selection, release alt to switch.
+# Where it isn't, it falls back to a plain positional cycle through the non-empty
+# workspaces on the focused monitor, so one config works on every machine.
+alt-tab = 'exec-and-forget ~/dotfiles2/scripts/aerospace-workspace-cycle next'
+alt-shift-tab = 'exec-and-forget ~/dotfiles2/scripts/aerospace-workspace-cycle prev'
 
 alt-1 = 'workspace 1'
 alt-2 = 'workspace 2'

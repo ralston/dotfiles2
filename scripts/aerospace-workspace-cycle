@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Alt-tab style workspace cycling for AeroSpace.
+#
+# Prefers WorkspaceSwitcher.app, which draws an MRU overlay of workspace
+# thumbnails: hold alt, press tab to move the selection, release alt to switch.
+# Where that app isn't installed, falls back to a plain positional cycle
+# through the non-empty workspaces on the focused monitor, so the alt-tab
+# bindings behave sensibly on every machine instead of silently doing nothing.
+#
+# Usage: aerospace-workspace-cycle next|prev
+
+set -uo pipefail
+
+direction="${1:-}"
+case "$direction" in
+    next | prev) ;;
+    *)
+        echo "usage: $(basename "$0") next|prev" >&2
+        exit 2
+        ;;
+esac
+
+switcher="$HOME/Applications/WorkspaceSwitcher.app/Contents/MacOS/WorkspaceSwitcher"
+if [[ -x "$switcher" ]]; then
+    exec "$switcher" "$direction"
+fi
+
+# Fallback: no overlay, plain cycle through the non-empty workspaces.
+aerospace="$(command -v aerospace || true)"
+[[ -n "$aerospace" ]] || aerospace=/opt/homebrew/bin/aerospace
+if [[ ! -x "$aerospace" ]]; then
+    echo "aerospace CLI not found" >&2
+    exit 127
+fi
+
+"$aerospace" list-workspaces --monitor focused --empty no |
+    "$aerospace" workspace --wrap-around --stdin "$direction"
