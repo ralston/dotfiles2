@@ -94,6 +94,40 @@ is_running() {
   [[ "$(osascript -e "application id \"$1\" is running" 2>/dev/null)" == "true" ]]
 }
 
+# AutoRaise.app starts with raising off unless enableOnLaunch is set (the app stores it as a
+# string). Raising is on while its Resources/AutoRaise helper runs; restarting the app turns it on.
+AUTORAISE_BUNDLE_ID="com.sbmpost.AutoRaise"
+ensure_autoraise_on() {
+  local i
+  [[ "$(defaults read "$AUTORAISE_BUNDLE_ID" enableOnLaunch 2>/dev/null)" == "1" ]] \
+    || act defaults write "$AUTORAISE_BUNDLE_ID" enableOnLaunch -string 1
+  pgrep -qf 'AutoRaise\.app/Contents/Resources/AutoRaise' && return 0
+  if is_running "$AUTORAISE_BUNDLE_ID"; then
+    log "AutoRaise is running with raising off; restarting it"
+    act osascript -e "quit app id \"$AUTORAISE_BUNDLE_ID\""
+    for ((i = 0; i < 10 && ! DRY_RUN; i++)); do
+      is_running "$AUTORAISE_BUNDLE_ID" || break
+      sleep 0.5
+    done
+  fi
+  act open -ga AutoRaise
+}
+
+# Docker Desktop opens its dashboard at every start unless OpenUIOnStartupDisabled is set; it
+# reads the flag at launch, so set it only while Docker is down.
+DOCKER_BUNDLE_ID="com.docker.docker"
+DOCKER_SETTINGS="$HOME/Library/Group Containers/group.com.docker/settings-store.json"
+disable_docker_dashboard_on_start() {
+  local tmp="$DOCKER_SETTINGS.tmp.$$"
+  jq '.OpenUIOnStartupDisabled = true' "$DOCKER_SETTINGS" >"$tmp" && mv "$tmp" "$DOCKER_SETTINGS"
+}
+quiet_docker_start() {
+  [[ -f "$DOCKER_SETTINGS" ]] || return 0
+  is_running "$DOCKER_BUNDLE_ID" && return 0
+  [[ "$(jq -r '.OpenUIOnStartupDisabled // false' "$DOCKER_SETTINGS")" == "true" ]] && return 0
+  act disable_docker_dashboard_on_start
+}
+
 list_windows() {
   aerospace list-windows --all --json \
     --format '%{window-id} %{workspace} %{app-bundle-id} %{app-name} %{window-title} %{window-layout}'
@@ -120,7 +154,15 @@ rule_field() {
   jq -r --argjson i "$1" --arg f "$2" '.windows[$i][$f] // empty' <<<"$LAYOUT"
 }
 
+# A rule's chromeProfileDir wins: Local State's profile names need not match the window-title
+# suffix ("Ralston (Work)" has no Local State entry of that name).
 chrome_profile_dir() {
+  local dir
+  dir="$(jq -r --arg n "$1" 'first(.windows[] | select(.chromeProfile == $n) | .chromeProfileDir // empty)' <<<"$LAYOUT")"
+  if [[ -n "$dir" ]]; then
+    echo "$dir"
+    return 0
+  fi
   jq -r --arg n "$1" 'first(.profile.info_cache | to_entries[] | select(.value.name == $n) | .key) // empty' \
     "$CHROME_LOCAL_STATE" 2>/dev/null || true
 }
@@ -207,9 +249,11 @@ place_workspaces() {
     'first(.monitorSetups[] | select((.monitors | sort) == $s)) // empty' <<<"$LAYOUT")"
   if [[ -z "$setup" ]]; then
     log "no monitor setup for $signature; skipping monitor placement"
+    SETUP_NAME="unknown monitors"
     return 0
   fi
-  log "monitor setup: $(jq -r .name <<<"$setup")"
+  SETUP_NAME="$(jq -r .name <<<"$setup")"
+  log "monitor setup: $SETUP_NAME"
 
   local workspaces
   workspaces="$(aerospace list-workspaces --all --json --format '%{workspace} %{monitor-id}')"
@@ -234,9 +278,11 @@ if (( STARTUP )); then
   wait_for_monitors
 fi
 
+quiet_docker_start
 while IFS=$'\t' read -r app bundle; do
   is_running "$bundle" || act open -ga "$app"
 done <<<"$(jq -r '.launchOnly[]? | "\(.app)\t\(.bundleId)"' <<<"$LAYOUT")"
+ensure_autoraise_on
 
 launch_missing "$(plan "$(list_windows)")"
 
@@ -245,3 +291,5 @@ place_windows $((SECONDS + timeout_s))
 place_workspaces
 
 log "reset done"
+(( DRY_RUN )) || osascript -e "display notification \"Restored · $SETUP_NAME\" with title \"AeroSpace\"" \
+  >/dev/null 2>&1 || true

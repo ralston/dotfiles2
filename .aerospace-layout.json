@@ -1,13 +1,12 @@
 {
   "launchOnly": [
-    { "app": "AutoRaise", "bundleId": "com.sbmpost.AutoRaise" },
     { "app": "Docker", "bundleId": "com.docker.docker" }
   ],
   "windows": [
-    { "app": "Google Chrome", "bundleId": "com.google.Chrome", "chromeProfile": "Ralston (Work)", "workspace": "1" },
+    { "app": "Google Chrome", "bundleId": "com.google.Chrome", "chromeProfile": "Ralston (Work)", "chromeProfileDir": "Default", "workspace": "1" },
     { "app": "Claude", "bundleId": "com.anthropic.claudefordesktop", "workspace": "2" },
     { "app": "Paseo", "bundleId": "sh.paseo.desktop", "workspace": "2" },
-    { "app": "Google Chrome", "bundleId": "com.google.Chrome", "chromeProfile": "Ralston", "workspace": "3" },
+    { "app": "Google Chrome", "bundleId": "com.google.Chrome", "chromeProfile": "Ralston", "chromeProfileDir": "Profile 1", "workspace": "3" },
     { "app": "Slack", "bundleId": "com.tinyspeck.slackmacgap", "workspace": "8" },
     { "app": "Spotify", "bundleId": "com.spotify.client", "workspace": "9" }
   ],
@@ -17,6 +16,12 @@
       "monitors": ["DELL U2725QE", "Studio Display", "Studio Display"],
       "workspaceMonitors": { "1": 2, "2": 1, "3": 1, "8": 3, "9": 3 },
       "visible": ["1", "8", "2"]
+    },
+    {
+      "name": "laptop",
+      "monitors": ["Built-in Retina Display"],
+      "workspaceMonitors": { "1": 1, "2": 1, "3": 1, "8": 1, "9": 1 },
+      "visible": ["2"]
     }
   ]
 }
